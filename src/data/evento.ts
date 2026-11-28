@@ -9,16 +9,16 @@ export const evento = {
   duracionHoras: 5,
   zonaHoraria: 'America/Lima',
   lugar: {
-    nombre: 'El Refugio de Juanita',
-    direccion: 'Ayancocha - Ambo',
+    nombre: 'Salón de eventos El Bambú',
+    direccion: 'Pillca Marca - Huánuco',
     // Exact location link: in Google Maps, drop a pin on the venue > Share > Copy link (e.g. https://maps.app.goo.gl/...).
     // While empty, the buttons search by address.
-    enlace: 'https://maps.app.goo.gl/C91BA3cexqzYaXWy9',
+    enlace: 'https://maps.app.goo.gl/udJxSJNCroZ1WE4v7',
     // Pin for the map inside the page ("lat,lng"). A short link can't be embedded; open it and copy the numbers it shows.
-    coordenadas: '-10.108921,-76.205517',
+    //coordenadas: '-10.108921,-76.205517',
   },
-  vestimenta: 'Vestimenta cómoda, de colores.',
-  regalo: 'El mejor regalo es tu compañía.',
+  vestimenta: 'Vestimenta formal.',
+  regalo: 'El mejor regalo es tu compañía. Pero un presente no estaría de más.',
   // Put photos in public/galeria/ and list them here: { src: '/galeria/foto1.jpg', alt: 'Rosa y Carmen en 1985' }
   fotos: [] as { src: string; alt: string }[],
 };
