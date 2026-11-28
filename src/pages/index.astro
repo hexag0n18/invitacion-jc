@@ -1,0 +1,241 @@
+---
+import Scene from '../components/Scene';
+import Countdown from '../components/Countdown';
+import Gallery from '../components/Gallery';
+import RsvpForm from '../components/RsvpForm';
+import { evento } from '../data/evento';
+import { calendario } from '../lib/tiempo';
+import '../styles/global.css';
+
+const [a, b] = evento.festejadas;
+const { zonaHoraria: timeZone, lugar } = evento;
+const inicio = new Date(evento.inicio);
+const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-MX', { timeZone, ...o }).format(inicio);
+const dia = fmt({ day: 'numeric' });
+const mes = fmt({ month: 'long' });
+const semana = fmt({ weekday: 'long' });
+const hora = fmt({ hour: 'numeric', minute: '2-digit' });
+const zona = fmt({ timeZoneName: 'long' }).split(', ').pop();
+const direccion = `${lugar.nombre}, ${lugar.direccion}`;
+const q = encodeURIComponent(direccion);
+const { google } = calendario({
+  titulo: `Cumpleaños de ${a.nombre} y ${b.nombre}`,
+  inicio: evento.inicio,
+  horas: evento.duracionHoras,
+  lugar: direccion,
+  detalle: evento.vestimenta,
+});
+const letras = (t: string) => [...t];
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1c0b26" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 2C22 10 24 16 16 24C8 16 10 10 16 2Z%22 fill=%22%23f5c451%22/%3E%3Crect x=%2213%22 y=%2224%22 width=%226%22 height=%228%22 fill=%22%232ec4b6%22/%3E%3C/svg%3E" />
+    <title>Cumpleaños de {a.nombre} y {b.nombre}</title>
+    <meta name="description" content={`${a.nombre} y ${b.nombre} te invitan a celebrar su cumpleaños el ${semana} ${dia} de ${mes}.`} />
+    <meta property="og:title" content={`Cumpleaños de ${a.nombre} y ${b.nombre}`} />
+    <meta property="og:description" content={`${semana} ${dia} de ${mes}, ${hora}. ${lugar.nombre}.`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Hanken+Grotesk:wght@400;600;800&display=swap" rel="stylesheet" />
+    <script is:inline>
+      // Intro once per session. Without JS the class is never set and the page shows directly.
+      (function () {
+        var h = document.documentElement, visto = false;
+        try { visto = sessionStorage.getItem('inv-vista') === '1'; } catch (e) {}
+        h.classList.add(visto ? 'opened' : 'intro');
+      })();
+    </script>
+  </head>
+  <body>
+    <Scene client:only="react" />
+
+    <div id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-titulo">
+      <button id="saltar" class="saltar">Saltar intro</button>
+      <p class="intro-l1">Dos velas están por encenderse.</p>
+      <h2 id="intro-titulo" class="intro-l2">
+        <span class="p1">{a.nombre}</span> y <span class="p2">{b.nombre}</span><br />cumplen años
+      </h2>
+      <button id="abrir" class="boton boton-luz intro-l3" data-magnetic>Abrir invitación</button>
+    </div>
+
+    <main>
+      <section class="escena hero" data-cam="hero">
+        <div class="panel panel-libre">
+          <h1 id="titulo" tabindex="-1" aria-label={`${a.nombre} y ${b.nombre}`}>
+            <span class="nombre p1" aria-hidden="true">{letras(a.nombre).map((l, i) => <span class="letra" style={`--i:${i}`}>{l}</span>)}</span>
+            <span class="y" aria-hidden="true">y</span>
+            <span class="nombre p2" aria-hidden="true">{letras(b.nombre).map((l, i) => <span class="letra" style={`--i:${i + a.nombre.length + 1}`}>{l}</span>)}</span>
+          </h1>
+          <p class="hero-sub">
+            cumplen años y quieren celebrarlo contigo.
+            {a.edad && b.edad && <> {a.nombre} cumple {a.edad} y {b.nombre}, {b.edad}.</>}
+          </p>
+          <div class="velas">
+            <button class="vela-btn p1" data-vela="0" data-nombre={a.nombre}>Apagar la vela de {a.nombre}</button>
+            <button class="vela-btn p2" data-vela="1" data-nombre={b.nombre}>Apagar la vela de {b.nombre}</button>
+          </div>
+          <p id="deseo" class="deseo" aria-live="polite">Toca cada llama para soplar las velas.</p>
+        </div>
+      </section>
+
+      <section class="escena" data-cam="fecha" id="fecha" aria-labelledby="fecha-t">
+        <div class="panel">
+          <h2 id="fecha-t">Cuándo</h2>
+          <p class="fecha-grande"><span class="dia-num">{dia}</span><span class="mes">de {mes}</span></p>
+          <p class="fecha-linea"><span class="cap">{semana}</span>, a las {hora}<br /><small>Hora del lugar: {zona}</small></p>
+          <Countdown client:visible inicio={evento.inicio} />
+          <div class="acciones">
+            <a class="boton" href={google} target="_blank" rel="noopener" data-magnetic>Añadir a Google Calendar</a>
+            <a class="boton boton-sec" href="/evento.ics" download="cumpleanos.ics">Añadir a Apple o Outlook</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="escena" data-cam="lugar" id="lugar" aria-labelledby="lugar-t">
+        <div class="panel">
+          <h2 id="lugar-t">Dónde</h2>
+          <p class="lugar-nombre">{lugar.nombre}</p>
+          <address>{lugar.direccion}</address>
+          <div class="mapa">
+            <iframe
+              title={`Mapa de ${lugar.nombre}`}
+              src={lugar.coordenadas
+                ? `https://www.google.com/maps?q=${encodeURIComponent(lugar.coordenadas)}&z=16&hl=es&output=embed`
+                : `https://www.google.com/maps?q=${q}&hl=es&output=embed`}
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"></iframe>
+          </div>
+          <div class="acciones">
+            {lugar.enlace ? (
+              <a class="boton" href={lugar.enlace} target="_blank" rel="noopener" data-magnetic>Ver ubicación exacta</a>
+            ) : (
+              <>
+                <a class="boton" href={`https://www.google.com/maps/dir/?api=1&destination=${q}`} target="_blank" rel="noopener" data-magnetic>Cómo llegar</a>
+                <a class="boton boton-sec" href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener">Abrir en Google Maps</a>
+              </>
+            )}
+          </div>
+          <p class="nota">{evento.vestimenta} {evento.regalo}</p>
+        </div>
+      </section>
+
+      <section class="escena escena-ancha" data-cam="galeria" aria-labelledby="galeria-t">
+        <div class="panel panel-libre">
+          <h2 id="galeria-t">Recuerdos</h2>
+          {evento.fotos.length === 0 && <p>Aún no hay fotos. Pronto añadiremos algunas.</p>}
+        </div>
+        <div class="galeria-wrap">
+          <Gallery client:visible fotos={evento.fotos} />
+        </div>
+      </section>
+
+      <section class="escena" data-cam="rsvp" id="confirmar" aria-labelledby="rsvp-t">
+        <div class="panel">
+          <h2 id="rsvp-t">Confirma tu asistencia</h2>
+          <p>Una confirmación por persona o por familia. Si vienen varios, indica cuántos.</p>
+          <RsvpForm client:visible />
+        </div>
+      </section>
+
+      <section class="escena cierre" data-cam="cierre" id="cierre" aria-labelledby="cierre-t">
+        <div class="panel panel-libre">
+          <h2 id="cierre-t">Te esperamos</h2>
+          <p>Trae tu mejor deseo para {a.nombre} y {b.nombre}.</p>
+          <a class="boton boton-luz" href="#confirmar" data-magnetic>Confirmar asistencia</a>
+        </div>
+      </section>
+    </main>
+
+    <script is:inline>
+      // Intro buttons inline, so the page never stays hidden if the main script fails to load.
+      (function () {
+        var h = document.documentElement, intro = document.getElementById('intro');
+        function abrir(instante) {
+          try { sessionStorage.setItem('inv-vista', '1'); } catch (e) {}
+          dispatchEvent(new CustomEvent('inv:abrir', { detail: { instante: instante } }));
+          h.classList.remove('intro');
+          h.classList.add('opened');
+          intro.classList.add('saliendo');
+          setTimeout(function () { intro.hidden = true; }, 1300);
+          document.getElementById('titulo').focus({ preventScroll: true });
+        }
+        document.getElementById('abrir').addEventListener('click', function () { abrir(false); });
+        document.getElementById('saltar').addEventListener('click', function () { abrir(true); });
+        if (!h.classList.contains('intro')) intro.hidden = true;
+      })();
+    </script>
+
+    <script>
+      const emitir = (n: string, detail?: unknown) => dispatchEvent(new CustomEvent(n, { detail }));
+
+      // Candles: HTML buttons and 3D flames both send 'inv:vela'; this is the single source of truth.
+      const velas = [...document.querySelectorAll<HTMLButtonElement>('[data-vela]')];
+      const deseo = document.getElementById('deseo')!;
+      const encendida = [true, true];
+      velas.forEach((b) => b.addEventListener('click', () => emitir('inv:vela', { i: Number(b.dataset.vela) })));
+      addEventListener('inv:vela', (e) => {
+        const i = (e as CustomEvent).detail.i as number;
+        if (!encendida[i]) return;
+        encendida[i] = false;
+        velas[i].disabled = true;
+        velas[i].textContent = `Vela de ${velas[i].dataset.nombre} apagada`;
+        emitir('inv:vela-apagada', { i });
+        if (!encendida.includes(true)) {
+          deseo.textContent = 'Pide un deseo.';
+          emitir('inv:confeti');
+        } else {
+          deseo.textContent = 'Falta una vela.';
+        }
+      });
+
+      // Closing scene: relight the candles and celebrate once.
+      const cierre = document.getElementById('cierre')!;
+      new IntersectionObserver(([e], o) => {
+        if (!e.isIntersecting) return;
+        o.disconnect();
+        velas.forEach((b, i) => {
+          encendida[i] = true;
+          b.disabled = false;
+          b.textContent = `Apagar la vela de ${b.dataset.nombre}`;
+        });
+        deseo.textContent = 'Toca cada llama para soplar las velas.';
+        emitir('inv:encender');
+        setTimeout(() => emitir('inv:confeti'), 400);
+      }, { threshold: 0.6 }).observe(cierre);
+
+      // Candle-light cursor and magnetic buttons, only for mouse users who allow motion.
+      if (matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const luz = document.createElement('div');
+        luz.className = 'cursor-luz';
+        luz.setAttribute('aria-hidden', 'true');
+        document.body.append(luz);
+        let x = innerWidth / 2, y = innerHeight / 2, lx = x, ly = y;
+        addEventListener('pointermove', (e) => {
+          x = e.clientX; y = e.clientY;
+          luz.classList.toggle('sobre', !!(e.target as Element).closest?.('a, button, input, textarea, label'));
+        }, { passive: true });
+        const paso = () => {
+          lx += (x - lx) * 0.2; ly += (y - ly) * 0.2;
+          luz.style.transform = `translate(${lx}px, ${ly}px)`;
+          requestAnimationFrame(paso);
+        };
+        paso();
+
+        // Delegated, so buttons rendered later by islands are magnetic too.
+        let iman: HTMLElement | null = null;
+        addEventListener('pointermove', (e) => {
+          const el = (e.target as Element).closest?.<HTMLElement>('[data-magnetic]') ?? null;
+          if (iman && iman !== el) iman.style.translate = '';
+          iman = el;
+          if (!el) return;
+          const r = el.getBoundingClientRect();
+          el.style.translate = `${(e.clientX - r.left - r.width / 2) * 0.2}px ${(e.clientY - r.top - r.height / 2) * 0.3}px`;
+        }, { passive: true });
+      }
+    </script>
+  </body>
+</html>

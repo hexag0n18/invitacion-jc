@@ -1,0 +1,53 @@
+---
+import { leer } from '../lib/rsvp';
+import '../styles/global.css';
+
+export const prerender = false;
+
+// The guest list is private: only shown with ?clave=<ADMIN_KEY>.
+const clave = process.env.ADMIN_KEY;
+if (!clave || Astro.url.searchParams.get('clave') !== clave) {
+  return new Response('No autorizado', { status: 401 });
+}
+const lista = leer().sort((a, b) => b.fecha.localeCompare(a.fecha));
+const vienen = lista.filter((r) => r.asiste);
+const total = vienen.reduce((n, r) => n + r.personas, 0);
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Confirmaciones</title>
+    <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Hanken+Grotesk:wght@400;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <main class="admin">
+      <h1>Confirmaciones</h1>
+      <p style="margin-top:1rem">
+        {total} personas en {vienen.length} grupos vienen. {lista.length - vienen.length} no pueden ir.
+      </p>
+      {lista.length === 0 ? (
+        <p>Aún no hay confirmaciones. Comparte la invitación para empezar a recibirlas.</p>
+      ) : (
+        <div style="overflow-x:auto">
+          <table class="tabla">
+            <thead><tr><th>Nombre</th><th>Viene</th><th>Personas</th><th>Nota</th><th>Fecha</th></tr></thead>
+            <tbody>
+              {lista.map((r) => (
+                <tr>
+                  <td>{r.nombre}</td>
+                  <td>{r.asiste ? 'Sí' : 'No'}</td>
+                  <td>{r.personas}</td>
+                  <td>{r.nota}</td>
+                  <td>{new Date(r.fecha).toLocaleDateString("es")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </main>
+  </body>
+</html>
