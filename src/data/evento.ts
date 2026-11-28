@@ -2,7 +2,7 @@
 export const evento = {
   festejadas: [
     { nombre: 'Juana', edad: undefined as number | undefined },
-    { nombre: 'Carmen', edad: undefined as number | undefined },
+    { nombre: 'Silvia', edad: undefined as number | undefined },
   ],
   // ISO date with the venue's UTC offset, so the countdown is right for every guest.
   inicio: '2026-12-26T16:00:00-05:00',
