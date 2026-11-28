@@ -9,7 +9,7 @@ const clave = process.env.ADMIN_KEY;
 if (!clave || Astro.url.searchParams.get('clave') !== clave) {
   return new Response('No autorizado', { status: 401 });
 }
-const lista = leer().sort((a, b) => b.fecha.localeCompare(a.fecha));
+const lista = (await leer()).sort((a, b) => b.fecha.localeCompare(a.fecha));
 const vienen = lista.filter((r) => r.asiste);
 const total = vienen.reduce((n, r) => n + r.personas, 0);
 ---

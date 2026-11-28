@@ -1,11 +1,16 @@
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { Redis } from '@upstash/redis';
 
 export type Rsvp = { nombre: string; personas: number; asiste: boolean; nota: string; fecha: string };
 
-// shortcut: JSON file on local disk, fine for one small party; move to a database if hosting has no persistent disk.
+// On Vercel the disk is read-only, so RSVPs go to Upstash Redis when its env vars exist.
+// Locally (no env vars) they go to a JSON file.
+const redis = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL ? Redis.fromEnv() : null;
+const CLAVE = 'confirmaciones'; // Redis hash: lowercased name -> Rsvp
 const FILE = 'data/confirmaciones.json';
 
-export function leer(): Rsvp[] {
+export async function leer(): Promise<Rsvp[]> {
+  if (redis) return Object.values((await redis.hgetall<Record<string, Rsvp>>(CLAVE)) ?? {});
   try { return JSON.parse(readFileSync(FILE, 'utf8')); } catch { return []; }
 }
 
@@ -24,10 +29,15 @@ export function validar(body: any): Rsvp | string {
   };
 }
 
-export function guardar(r: Rsvp) {
-  const lista = leer();
-  // Same name again replaces the earlier answer, so a guest can correct it.
-  const i = lista.findIndex((x) => x.nombre.toLowerCase() === r.nombre.toLowerCase());
+// Same name again replaces the earlier answer, so a guest can correct it.
+export async function guardar(r: Rsvp) {
+  const id = r.nombre.toLowerCase();
+  if (redis) {
+    await redis.hset(CLAVE, { [id]: r });
+    return;
+  }
+  const lista = await leer();
+  const i = lista.findIndex((x) => x.nombre.toLowerCase() === id);
   if (i >= 0) lista[i] = r; else lista.push(r);
   writeFileSync(FILE + '.tmp', JSON.stringify(lista, null, 2));
   renameSync(FILE + '.tmp', FILE); // atomic swap so a crash never leaves a half-written file

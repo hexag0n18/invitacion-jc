@@ -5,3 +5,4 @@ dist/
 # Guest RSVPs are private runtime data; the folder must exist for the server to write to it.
 data/*
 !data/.gitkeep
+.vercel/
